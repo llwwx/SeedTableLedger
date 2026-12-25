@@ -1,0 +1,13 @@
+{
+  "csv": "complete.csv",
+  "groups": [
+    "A",
+    "B"
+  ],
+  "expected_seeds": [
+    "0",
+    "1",
+    "2"
+  ],
+  "ddof": 1
+}

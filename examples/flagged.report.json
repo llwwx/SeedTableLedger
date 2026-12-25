@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "groups": 2,
+    "flagged_groups": 1,
+    "unexpected_rows": 0
+  },
+  "details": {
+    "groups": [
+      {
+        "group": "A",
+        "n": 3,
+        "mean": 2.0,
+        "std": 1.0,
+        "missing": [],
+        "unexpected": [],
+        "pass": true
+      },
+      {
+        "group": "B",
+        "n": 2,
+        "mean": 5.0,
+        "std": 1.4142135623730951,
+        "missing": [
+          "2"
+        ],
+        "unexpected": [],
+        "pass": false
+      }
+    ],
+    "unexpected": [],
+    "ddof": 1
+  }
+}
