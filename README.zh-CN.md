@@ -2,7 +2,7 @@
 
 <img src="assets/banner.zh-CN.svg" alt="SeedTableLedger · 实际 CSV 中多种子均值、样本/总体标准差及缺失覆盖复算" width="100%">
 
-**实际 CSV 中多种子均值、样本/总体标准差及缺失覆盖复算**
+**先按种子对齐方法，再从 CSV 汇总差值和波动。**
 
 <img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
 
@@ -11,6 +11,34 @@
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
+
+**一分钟试跑** · Python 3.11+ · 在仓库根目录运行 · 只需标准库
+
+在 [complete.csv](examples/complete.csv) 中，种子 0、1、2 上 B 比 A 分别高 3、4、5。配对差值均值为 4，差值的样本标准差为 1。
+
+```bash
+python seedtableledger.py examples/paired.json --json
+```
+
+[输入](examples/paired.json) → [完整报告](examples/paired.report.json)，`PASS`，退出码 `0`。
+
+输入
+
+```json
+{"csv":"complete.csv","groups":["A","B"],"expected_seeds":["0","1","2"],"ddof":1,"compare_to":"A"}
+```
+
+报告中的 `summary`
+
+```json
+{"groups":2,"flagged_groups":0,"unexpected_rows":0,"paired_comparisons":1}
+```
+
+## 种子不全时如何处理
+
+在 `compare_to` 中指定一个已声明的基线组，至少需要两组。`details.comparisons` 中每个其他组都有以种子为键的 `deltas`，计算方向为该组减基线。`std_delta` 沿用分组统计中的 `ddof`。CSV 行顺序不影响配对。
+
+只要任意一方有缺失或计划外种子，该比较的差值表、均值和标准差均为 `null`。原有组内摘要保留供排查。使用 [incomplete.csv](examples/incomplete.csv) 时，B 缺少种子 2，因此不给出配对结果。这些描述统计无法证明差异显著。
 
 ## 为什么用 SeedTableLedger
 

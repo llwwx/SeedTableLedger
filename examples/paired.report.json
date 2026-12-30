@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "groups": 2,
+    "flagged_groups": 0,
+    "unexpected_rows": 0,
+    "paired_comparisons": 1
+  },
+  "details": {
+    "groups": [
+      {
+        "group": "A",
+        "n": 3,
+        "mean": 2.0,
+        "std": 1.0,
+        "missing": [],
+        "unexpected": [],
+        "pass": true
+      },
+      {
+        "group": "B",
+        "n": 3,
+        "mean": 6.0,
+        "std": 2.0,
+        "missing": [],
+        "unexpected": [],
+        "pass": true
+      }
+    ],
+    "unexpected": [],
+    "ddof": 1,
+    "comparisons": [
+      {
+        "group": "B",
+        "baseline": "A",
+        "deltas": {
+          "0": 3.0,
+          "1": 4.0,
+          "2": 5.0
+        },
+        "mean_delta": 4.0,
+        "std_delta": 1.0
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Recompute grouped sample mean and standard deviation from real CSV files."""
 
 from __future__ import annotations
 
@@ -43,12 +43,80 @@ def _object(pairs):
     return result
 
 
+def _finite_float(value):
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"number out of range: {value}")
+    return parsed
+
+
 def _constant(value):
     raise ValueError(f"invalid JSON constant: {value}")
 
 
 PROJECT = "SeedTableLedger"
 TAGLINE = "Recompute grouped sample mean and standard deviation from real CSV files."
+
+
+def _table(path, groups):
+    import csv
+
+    values = {g: {} for g in groups}
+    unknown = []
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream, strict=True)
+        if (
+            reader.fieldnames is None
+            or set(reader.fieldnames) != {"group", "seed", "value"}
+            or len(reader.fieldnames) != 3
+        ):
+            raise ValueError("invalid CSV header")
+        all_seen = set()
+        for line, r in enumerate(reader, 2):
+            if None in r or any(v is None for v in r.values()):
+                raise ValueError("invalid CSV row")
+            g = r["group"]
+            s = r["seed"]
+            v = num(float(r["value"]))
+            if not g or not s or (g, s) in all_seen:
+                raise ValueError("duplicate or empty group/seed")
+            all_seen.add((g, s))
+            if g not in groups:
+                unknown.append({"line": line, "group": g, "seed": s})
+                continue
+            values[g][s] = v
+    return values, unknown
+
+
+def _comparisons(baseline, groups, values, ddof):
+    import statistics
+
+    if not isinstance(baseline, str) or baseline not in values or len(values) < 2:
+        raise ValueError("compare_to must name one of at least two declared groups")
+    valid = {item["group"] for item in groups if item["pass"]}
+    output = []
+    for name in sorted(values):
+        if name == baseline:
+            continue
+        row = {
+            "group": name,
+            "baseline": baseline,
+            "deltas": None,
+            "mean_delta": None,
+            "std_delta": None,
+        }
+        if baseline in valid and name in valid:
+            deltas = {s: values[name][s] - values[baseline][s] for s in sorted(values[baseline])}
+            if not all(map(math.isfinite, deltas.values())):
+                raise ValueError("seed difference outside numeric range")
+            spread = statistics.stdev if ddof else statistics.pstdev
+            row.update(
+                deltas=deltas,
+                mean_delta=statistics.mean(deltas.values()),
+                std_delta=spread(deltas.values()),
+            )
+        output.append(row)
+    return output
 
 
 def analyze(data, base_dir):
@@ -80,30 +148,10 @@ def analyze(data, base_dir):
     path = (base / p).resolve()
     if not path.is_relative_to(base) or path.stat().st_size > 20_000_000:
         raise ValueError("unsafe/large CSV")
-    values = {g: {} for g in groups}
-    unknown = []
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        if (
-            reader.fieldnames is None
-            or set(reader.fieldnames) != {"group", "seed", "value"}
-            or len(reader.fieldnames) != 3
-        ):
-            raise ValueError("invalid CSV header")
-        all_seen = set()
-        for line, r in enumerate(reader, 2):
-            if None in r or any(v is None for v in r.values()):
-                raise ValueError("invalid CSV row")
-            g = r["group"]
-            s = r["seed"]
-            v = num(float(r["value"]))
-            if not g or not s or (g, s) in all_seen:
-                raise ValueError("duplicate or empty group/seed")
-            all_seen.add((g, s))
-            if g not in groups:
-                unknown.append({"line": line, "group": g, "seed": s})
-                continue
-            values[g][s] = v
+    try:
+        values, unknown = _table(path, groups)
+    except csv.Error as exc:
+        raise ValueError(f"malformed CSV: {exc}") from exc
     out = []
     bad = 0
     for g, vs in sorted(values.items()):
@@ -126,11 +174,16 @@ def analyze(data, base_dir):
                 "pass": valid,
             }
         )
-    return report(
+    result = report(
         not bad and not unknown,
         {"groups": len(groups), "flagged_groups": bad, "unexpected_rows": len(unknown)},
         {"groups": out, "unexpected": unknown, "ddof": ddof},
     )
+    if "compare_to" in data:
+        pairs = _comparisons(data["compare_to"], out, values, ddof)
+        result["details"]["comparisons"] = pairs
+        result["summary"]["paired_comparisons"] = sum(p["deltas"] is not None for p in pairs)
+    return result
 
 
 def main(argv=None):
@@ -144,12 +197,13 @@ def main(argv=None):
             ns.input.read_text(encoding="utf-8"),
             object_pairs_hook=_object,
             parse_constant=_constant,
+            parse_float=_finite_float,
         )
         if not isinstance(data, dict):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, ArithmeticError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:

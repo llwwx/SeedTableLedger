@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="SeedTableLedger · Recompute grouped sample mean and standard deviation from real CSV files." width="100%">
 
-**Recompute grouped sample mean and standard deviation from real CSV files.**
+**Compare methods seed by seed before summarizing a CSV result table.**
 
 <img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
@@ -11,6 +11,34 @@
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+**One-minute check** · Python 3.11+ · Run from the checkout · Standard library only
+
+In [complete.csv](examples/complete.csv), B beats A by 3, 4 and 5 units on seeds 0, 1 and 2. The paired mean change is 4 and the sample standard deviation of the changes is 1.
+
+```bash
+python seedtableledger.py examples/paired.json --json
+```
+
+[Input](examples/paired.json) → [Full report](examples/paired.report.json) · `PASS` · exit `0`.
+
+Input
+
+```json
+{"csv":"complete.csv","groups":["A","B"],"expected_seeds":["0","1","2"],"ddof":1,"compare_to":"A"}
+```
+
+Reported `summary`
+
+```json
+{"groups":2,"flagged_groups":0,"unexpected_rows":0,"paired_comparisons":1}
+```
+
+## How incomplete seed grids affect comparison
+
+Select a declared group with `compare_to`. For each other group, `details.comparisons` reports a `deltas` mapping keyed by seed, computed as group minus baseline. `std_delta` uses the same `ddof` as the group statistics. CSV row order does not affect pairing. At least two groups are required.
+
+Missing or unexpected seeds in either member suppress that comparison. Its three statistics are null. The original per-group summaries remain available for diagnosis. With [incomplete.csv](examples/incomplete.csv), seed 2 is missing from B, so no paired result is reported. These descriptive values do not establish significance.
 
 ## Why SeedTableLedger?
 
