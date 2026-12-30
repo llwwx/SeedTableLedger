@@ -68,7 +68,7 @@ seedtableledger examples/flagged.json
 
 ## 工作原理
 
-csv 使用 group、seed、value 列，groups 和 expected_seeds 声明完整网格。按组重算均值和标准差。ddof 为 0 或 1，样本标准差至少需要两条记录。
+读取长表 CSV，拒绝重复的组名与种子组合。逐组检查预期种子，分别报告缺失与计划外种子，再计算均值和样本或总体标准差。
 
 ## 集成示例
 
@@ -110,7 +110,7 @@ seedtableledger examples/clean.json --json > report.json
 
 ## 输入与输出
 
-输入为 UTF-8 JSON 对象。各字段的约束见上方工作原理。
+`csv` 使用相对路径，文件必须位于输入 JSON 所在目录内。CSV 采用 UTF-8，表头只含 `group`、`seed`、`value` 三列，顺序不限。`groups` 和 `expected_seeds` 分别列出不重复的字符串。`ddof` 取 0 计算总体标准差，取 1 计算样本标准差。
 
 下表列出 [clean.json](examples/clean.json) 和 [flagged.json](examples/flagged.json) 的字段。括号内为集合大小，横线表示该样例未提供此字段。
 
@@ -147,7 +147,7 @@ seedtableledger [-h] [--version] [--json] input
 
 ## 适用范围与限制
 
-工具不填补缺失值。
+这里只做描述统计，不填补缺失值。样本标准差至少需要两条观测。
 
 ## 开发验证
 
