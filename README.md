@@ -1,26 +1,33 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="SeedTableLedger · Recompute grouped sample mean and standard deviation from real CSV files." width="100%">
-
-**Compare methods seed by seed before summarizing a CSV result table.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
-
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/SeedTableLedger/actions/workflows/ci.yml)
+
+<img src="assets/banner.svg" alt="SeedTableLedger · What changed on each seed?" width="100%">
+
+**Check a CSV of experiment results for missing seeds and compare groups with paired differences, means and standard deviations.**
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
 
-**One-minute check** · Python 3.11+ · Run from the checkout · Standard library only
+## One-minute demo
 
 In [complete.csv](examples/complete.csv), B beats A by 3, 4 and 5 units on seeds 0, 1 and 2. The paired mean change is 4 and the sample standard deviation of the changes is 1.
+
+From the checkout with Python 3.11 or later
 
 ```bash
 python seedtableledger.py examples/paired.json --json
 ```
 
 [Input](examples/paired.json) → [Full report](examples/paired.report.json) · `PASS` · exit `0`.
+
+<img src="assets/concept.svg" alt="The same seeds produce differences of +3, +4 and +5 for B minus A. Their mean is +4 and sample standard deviation is 1." width="100%">
+
+> Pair rows by seed before summarizing. The reported standard deviation describes the three differences, not the raw scores in either group.
+
+<details>
+<summary>Inspect the JSON example</summary>
 
 Input
 
@@ -34,6 +41,8 @@ Reported `summary`
 {"groups":2,"flagged_groups":0,"unexpected_rows":0,"paired_comparisons":1}
 ```
 
+</details>
+
 ## How incomplete seed grids affect comparison
 
 Select a declared group with `compare_to`. For each other group, `details.comparisons` reports a `deltas` mapping keyed by seed, computed as group minus baseline. `std_delta` uses the same `ddof` as the group statistics. CSV row order does not affect pairing. At least two groups are required.
@@ -46,7 +55,9 @@ Missing or unexpected seeds in either member suppress that comparison. Its three
 - A repeated row gets extra weight.
 - Sample and population deviations are mixed.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · flagged_groups" width="100%">
+## How it works
+
+Read a long-format CSV with group, seed and value columns, reject duplicate group/seed pairs, require explicit seed coverage, recompute mean and sample/population standard deviation. Report missing and unexpected seeds.
 
 ## Quick start
 
@@ -64,11 +75,7 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 seedtableledger examples/flagged.json
 ```
 
-<img src="assets/demo.svg" alt="SeedTableLedger terminal output for both fixtures, exit codes 0 and 1" width="100%">
-
-## How it works
-
-Read a long-format CSV with group, seed and value columns, reject duplicate group/seed pairs, require explicit seed coverage, recompute mean and sample/population standard deviation. Report missing and unexpected seeds.
+<img src="assets/demo.svg" alt="SeedTableLedger terminal runs, clean.json exits 0 and flagged.json exits 1" width="100%">
 
 ## Integration
 
@@ -150,6 +157,8 @@ Use `--json` for structured output, `--version` for the installed version and `-
 Descriptive summaries only; sample standard deviation needs >=2 observations. No missing values imputation. Input file paths confined to JSON directory.
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, standard library, v0.1.0, 0BSD" width="490">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 

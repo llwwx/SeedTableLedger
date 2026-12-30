@@ -1,26 +1,33 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" alt="SeedTableLedger · 实际 CSV 中多种子均值、样本/总体标准差及缺失覆盖复算" width="100%">
-
-**先按种子对齐方法，再从 CSV 汇总差值和波动。**
-
-<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
-
 [English](README.md) · **简体中文** · [持续集成](https://github.com/llwwx/SeedTableLedger/actions/workflows/ci.yml)
+
+<img src="assets/banner.zh-CN.svg" alt="SeedTableLedger · 每个种子的结果变了多少？" width="100%">
+
+**检查 CSV 实验结果是否缺少种子，按种子配对比较各组差值、均值和标准差。**
 
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
 
-**一分钟试跑** · Python 3.11+ · 在仓库根目录运行 · 只需标准库
+## 一分钟试跑
 
 在 [complete.csv](examples/complete.csv) 中，种子 0、1、2 上 B 比 A 分别高 3、4、5。配对差值均值为 4，差值的样本标准差为 1。
+
+在仓库根目录用 Python 3.11 或更高版本运行
 
 ```bash
 python seedtableledger.py examples/paired.json --json
 ```
 
 [输入](examples/paired.json) → [完整报告](examples/paired.report.json)，`PASS`，退出码 `0`。
+
+<img src="assets/concept.zh-CN.svg" alt="对相同种子计算 B 减 A，三个差值依次为 +3、+4、+5，均值为 +4，样本标准差为 1。" width="100%">
+
+> 先按种子配对再汇总。这里的标准差描述三个差值的离散程度，两个原始组各有自己的标准差。
+
+<details>
+<summary>查看 JSON 示例</summary>
 
 输入
 
@@ -34,6 +41,8 @@ python seedtableledger.py examples/paired.json --json
 {"groups":2,"flagged_groups":0,"unexpected_rows":0,"paired_comparisons":1}
 ```
 
+</details>
+
 ## 种子不全时如何处理
 
 在 `compare_to` 中指定一个已声明的基线组，至少需要两组。`details.comparisons` 中每个其他组都有以种子为键的 `deltas`，计算方向为该组减基线。`std_delta` 沿用分组统计中的 `ddof`。CSV 行顺序不影响配对。
@@ -46,7 +55,9 @@ python seedtableledger.py examples/paired.json --json
 - 重复记录带来额外权重。
 - 样本标准差与总体标准差混用。
 
-<img src="assets/concept.zh-CN.svg" alt="通过与复核样例的字段对照 · flagged_groups" width="100%">
+## 工作原理
+
+读取长表 CSV，拒绝重复的组名与种子组合。逐组检查预期种子，分别报告缺失与计划外种子，再计算均值和样本或总体标准差。
 
 ## 快速开始
 
@@ -64,11 +75,7 @@ seedtableledger examples/clean.json --json
 seedtableledger examples/flagged.json
 ```
 
-<img src="assets/demo.zh-CN.svg" alt="SeedTableLedger 两组示例的终端输出及退出码 0 和 1" width="100%">
-
-## 工作原理
-
-读取长表 CSV，拒绝重复的组名与种子组合。逐组检查预期种子，分别报告缺失与计划外种子，再计算均值和样本或总体标准差。
+<img src="assets/demo.zh-CN.svg" alt="SeedTableLedger 终端实录，clean.json 退出码 0，flagged.json 退出码 1" width="100%">
 
 ## 集成示例
 
@@ -150,6 +157,8 @@ seedtableledger [-h] [--version] [--json] input
 这里只做描述统计，不填补缺失值。样本标准差至少需要两条观测。
 
 ## 开发验证
+
+<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，仅用标准库，版本 0.1.0，0BSD" width="490">
 
 仓库的[工作流](.github/workflows/ci.yml)覆盖 Linux、Windows、macOS 和 Python 3.11、3.12。可在干净的环境中从仓库根目录用 Bash 复核。
 
